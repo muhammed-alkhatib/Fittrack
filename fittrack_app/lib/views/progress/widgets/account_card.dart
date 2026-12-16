@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../models/body_measurement_model.dart';
 import '../../../services/profile_service.dart';
+import '../../profile/login_view.dart';
 
 class AccountCard extends StatelessWidget {
   const AccountCard({
@@ -30,9 +32,9 @@ class AccountCard extends StatelessWidget {
           Text(
             'Hesap',
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.primaryText,
-                ),
+              fontWeight: FontWeight.bold,
+              color: AppColors.primaryText,
+            ),
           ),
           const SizedBox(height: 10),
           Row(
@@ -48,7 +50,7 @@ class AccountCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isLoggedIn ? 'Oturum Açık' : 'Çevrimdışı Mod',
+                      isLoggedIn ? 'Oturum Açık' : 'Yerel Mod',
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -56,8 +58,13 @@ class AccountCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      isLoggedIn ? profileData.email : 'Veriler yerel belleğe kaydediliyor',
-                      style: const TextStyle(fontSize: 11, color: AppColors.mutedText),
+                      isLoggedIn
+                          ? profileData.email
+                          : 'Ölçümleriniz bu cihazda saklanıyor.',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.mutedText,
+                      ),
                     ),
                   ],
                 ),
@@ -70,7 +77,10 @@ class AccountCard extends StatelessWidget {
                   foregroundColor: isLoggedIn
                       ? AppColors.accentRed
                       : AppColors.primaryBackground,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                 ),
                 icon: Icon(
                   isLoggedIn ? Icons.logout_rounded : Icons.login_rounded,
@@ -78,17 +88,26 @@ class AccountCard extends StatelessWidget {
                 ),
                 label: Text(isLoggedIn ? 'Çıkış Yap' : 'Giriş Yap'),
                 onPressed: () async {
-                  await ProfileService().toggleLogin(!isLoggedIn);
-                  onProfileUpdated();
-                  if (context.mounted) {
+                  if (!isLoggedIn) {
+                    await Navigator.of(context).push<void>(
+                      MaterialPageRoute(builder: (_) => const LoginView()),
+                    );
+                    return;
+                  }
+
+                  try {
+                    await ProfileService().logout();
+                    onProfileUpdated();
+                    if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          !isLoggedIn
-                              ? 'Başarıyla giriş yapıldı.'
-                              : 'Çıkış yapıldı (Yerel mod etkin).',
-                        ),
+                      const SnackBar(
+                        content: Text('Çıkış yapıldı. Yerel mod etkin.'),
                       ),
+                    );
+                  } catch (error) {
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Çıkış yapılamadı: $error')),
                     );
                   }
                 },

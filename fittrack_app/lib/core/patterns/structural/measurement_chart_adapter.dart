@@ -1,10 +1,11 @@
 import 'package:fl_chart/fl_chart.dart';
+
 import '../../../models/body_measurement_model.dart';
 
 enum ChartMetricFilter {
   all('Tümü'),
-  weightOnly('Kilo (kg)'),
-  bodyFatOnly('Yağ Oranı (%)');
+  weightOnly('Kilo'),
+  bodyFatOnly('Yağ Oranı');
 
   final String label;
   const ChartMetricFilter(this.label);

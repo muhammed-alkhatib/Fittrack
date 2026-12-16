@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/constants/app_colors.dart';
 import 'nutrition/nutrition_view.dart';
-import 'progress/progress_view.dart';
+import 'profile/profil_view.dart';
 import 'run_tracker/run_tracker_view.dart';
 import 'workouts/workouts_view.dart';
 
@@ -21,7 +21,7 @@ class _MainShellState extends State<MainShell> {
     WorkoutsView(),
     RunTrackerView(),
     NutritionView(),
-    ProgressView(),
+    ProfilView(),
   ];
 
   @override
@@ -51,7 +51,8 @@ class _MainShellState extends State<MainShell> {
             ),
             NavigationDestination(
               icon: Icon(Icons.insights_outlined),
-              label: 'İlerleme',
+              label: 'Profil',
+
             ),
           ],
         ),

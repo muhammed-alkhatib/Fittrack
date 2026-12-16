@@ -18,9 +18,8 @@ import '../services/run_postgis_service.dart';
 /// - Offline-first persistence via [LocalFitnessStore] with seamless
 ///   PostgreSQL/PostGIS synchronization via [RunPostGisService] when online
 class RunProvider extends ChangeNotifier {
-  RunProvider({RunPostGisService? service, LocalFitnessStore? store})
-    : _service = service ?? RunPostGisService(),
-      _store = store;
+  RunProvider({RunPostGisService? service, this._store})
+    : _service = service ?? RunPostGisService();
 
   final RunPostGisService _service;
   final LocalFitnessStore? _store;

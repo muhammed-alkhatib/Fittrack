@@ -19,7 +19,8 @@ class MeasurementEntry {
     return MeasurementEntry(
       date: DateTime.tryParse(json['date'] as String? ?? '') ?? DateTime.now(),
       weightKg: (json['weightKg'] as num?)?.toDouble() ?? 70.0,
-      bodyFatPercentage: (json['bodyFatPercentage'] as num?)?.toDouble() ?? 15.0,
+      bodyFatPercentage:
+          (json['bodyFatPercentage'] as num?)?.toDouble() ?? 15.0,
     );
   }
 }
@@ -54,7 +55,7 @@ class UserProfileData {
 
   const UserProfileData({
     this.username = 'Sporcu Kullanıcı',
-    this.email = 'sporcu@fittrack.com',
+    this.email = '',
     this.avatarId = 'avatar_warrior',
     this.customAvatarPath,
     this.gender = UserGender.male,
@@ -62,7 +63,7 @@ class UserProfileData {
     this.heightCm = 178.0,
     this.currentWeightKg = 75.0,
     this.targetWeightKg = 72.0,
-    this.isLoggedIn = true,
+    this.isLoggedIn = false,
     this.history = const [],
   });
 
@@ -122,8 +123,9 @@ class UserProfileData {
       heightCm: (json['heightCm'] as num?)?.toDouble() ?? 178.0,
       currentWeightKg: (json['currentWeightKg'] as num?)?.toDouble() ?? 75.0,
       targetWeightKg: (json['targetWeightKg'] as num?)?.toDouble() ?? 72.0,
-      isLoggedIn: json['isLoggedIn'] as bool? ?? true,
-      history: (json['history'] as List<dynamic>?)
+      isLoggedIn: json['isLoggedIn'] as bool? ?? false,
+      history:
+          (json['history'] as List<dynamic>?)
               ?.map((e) => MeasurementEntry.fromJson(e as Map<String, dynamic>))
               .toList() ??
           [],

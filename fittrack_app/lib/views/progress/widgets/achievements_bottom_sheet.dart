@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../providers/progress_provider.dart';
 
@@ -75,7 +76,9 @@ class AchievementsBottomSheet extends StatelessWidget {
     final unlocked = progress.unlockedMedalIds.toSet();
 
     return Container(
-      maxHeight: MediaQuery.of(context).size.height * 0.65,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.65,
+      ),
       decoration: const BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -88,20 +91,23 @@ class AchievementsBottomSheet extends StatelessWidget {
             width: 36,
             height: 4,
             decoration: BoxDecoration(
-              color: AppColors.mutedText.withOpacity(0.4),
+              color: AppColors.mutedText.withValues(alpha: 0.4),
               borderRadius: BorderRadius.circular(2),
             ),
           ),
           const SizedBox(height: 12),
           Row(
             children: [
-              const Icon(Icons.stars_rounded, color: AppColors.accentLime, size: 24),
+              const Icon(
+                Icons.stars_rounded,
+                color: AppColors.accentLime,
+                size: 24,
+              ),
               const SizedBox(width: 8),
               Text(
                 'Başarımlar ve Madalyalar',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
               ),
               const Spacer(),
               IconButton(
@@ -115,7 +121,7 @@ class AchievementsBottomSheet extends StatelessWidget {
             child: ListView.separated(
               shrinkWrap: true,
               itemCount: _allAchievements.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (context, index) {
                 final item = _allAchievements[index];
                 final isUnlocked = unlocked.contains(item.id);
@@ -130,14 +136,32 @@ class AchievementsBottomSheet extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      Icon(item.icon, color: isUnlocked ? item.color : AppColors.mutedText, size: 22),
+                      Icon(
+                        item.icon,
+                        color: isUnlocked ? item.color : AppColors.mutedText,
+                        size: 22,
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(item.title, style: TextStyle(fontWeight: FontWeight.w600, color: isUnlocked ? AppColors.primaryText : AppColors.mutedText)),
-                            Text(item.description, style: const TextStyle(fontSize: 11, color: AppColors.mutedText)),
+                            Text(
+                              item.title,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: isUnlocked
+                                    ? AppColors.primaryText
+                                    : AppColors.mutedText,
+                              ),
+                            ),
+                            Text(
+                              item.description,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: AppColors.mutedText,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -146,7 +170,9 @@ class AchievementsBottomSheet extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: isUnlocked ? AppColors.accentLime : AppColors.mutedText,
+                          color: isUnlocked
+                              ? AppColors.accentLime
+                              : AppColors.mutedText,
                         ),
                       ),
                     ],

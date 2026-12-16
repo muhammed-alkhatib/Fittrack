@@ -1,12 +1,15 @@
 import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/body_measurement_model.dart';
 import '../core/patterns/behavioral/body_fat_strategy.dart';
 
 /// Creational Pattern: Singleton Pattern for Profile Service.
 ///
 /// Manages profile identity state, body measurement history, and local persistence.
-class ProfileService {
+class ProfileService extends ChangeNotifier {
   static final ProfileService _instance = ProfileService._internal();
   factory ProfileService() => _instance;
 
@@ -21,26 +24,38 @@ class ProfileService {
   UserProfileData get profileData => _profileData;
   BodyFatStrategy get bodyFatStrategy => _bodyFatStrategy;
 
-  /// Loads stored profile or populates with realistic seed data.
+  /// Loads the stored profile or creates local measurement history.
   Future<UserProfileData> initialize() async {
     if (_isInitialized) return _profileData;
 
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final jsonStr = prefs.getString(_storageKey);
+    final prefs = await SharedPreferences.getInstance();
+    final jsonStr = prefs.getString(_storageKey);
+    if (jsonStr == null) {
+      _profileData = _createSeedProfile();
+      await _save();
+    } else {
+      final decoded = jsonDecode(jsonStr);
+      if (decoded is! Map<String, dynamic>) {
+        throw const FormatException(
+          'Saved profile data must be a JSON object.',
+        );
+      }
+      _profileData = UserProfileData.fromJson(decoded);
 
-      if (jsonStr != null) {
-        final decoded = jsonDecode(jsonStr) as Map<String, dynamic>;
-        _profileData = UserProfileData.fromJson(decoded);
-      } else {
-        _profileData = _createSeedProfile();
+      if (_profileData.username == 'Mert Yılmaz' &&
+          _profileData.email == 'mertyilmaz@fittrack.com' &&
+          _profileData.isLoggedIn) {
+        _profileData = _profileData.copyWith(
+          username: 'Sporcu Kullanıcı',
+          email: '',
+          isLoggedIn: false,
+        );
         await _save();
       }
-    } catch (_) {
-      _profileData = _createSeedProfile();
     }
 
     _isInitialized = true;
+    notifyListeners();
     return _profileData;
   }
 
@@ -61,8 +76,8 @@ class ProfileService {
 
   /// Saves updated profile data to SharedPreferences.
   Future<void> saveProfile(UserProfileData updated) async {
-    _profileData = updated;
-    await _save();
+    await initialize();
+    await _updateProfile(updated);
   }
 
   /// Logs a new weight measurement entry and updates history.
@@ -71,7 +86,9 @@ class ProfileService {
     required DateTime date,
     double? customBodyFat,
   }) async {
-    final bf = customBodyFat ??
+    await initialize();
+    final bf =
+        customBodyFat ??
         computeBodyFat(
           weightKg: weightKg,
           heightCm: _profileData.heightCm,
@@ -88,12 +105,9 @@ class ProfileService {
     final updatedHistory = List<MeasurementEntry>.from(_profileData.history)
       ..add(newEntry);
 
-    _profileData = _profileData.copyWith(
-      currentWeightKg: weightKg,
-      history: updatedHistory,
+    await _updateProfile(
+      _profileData.copyWith(currentWeightKg: weightKg, history: updatedHistory),
     );
-
-    await _save();
   }
 
   /// Updates profile identity details (avatar, username).
@@ -103,26 +117,66 @@ class ProfileService {
     String? customAvatarPath,
     bool clearCustomAvatar = false,
   }) async {
-    _profileData = _profileData.copyWith(
-      username: username,
-      avatarId: avatarId,
-      customAvatarPath: customAvatarPath,
-      clearCustomAvatar: clearCustomAvatar,
+    await initialize();
+    await _updateProfile(
+      _profileData.copyWith(
+        username: username,
+        avatarId: avatarId,
+        customAvatarPath: customAvatarPath,
+        clearCustomAvatar: clearCustomAvatar,
+      ),
     );
-    await _save();
   }
 
-  /// Toggles local authentication status.
-  Future<void> toggleLogin(bool loggedIn) async {
-    _profileData = _profileData.copyWith(isLoggedIn: loggedIn);
-    await _save();
+  /// Persists an authenticated profile identity without storing its password.
+  Future<void> login({required String name, required String email}) async {
+    await initialize();
+    final normalizedName = name.trim();
+    final normalizedEmail = email.trim();
+    if (normalizedName.isEmpty || normalizedEmail.isEmpty) {
+      throw ArgumentError('Name and email are required.');
+    }
+
+    await _updateProfile(
+      _profileData.copyWith(
+        username: normalizedName,
+        email: normalizedEmail,
+        isLoggedIn: true,
+      ),
+    );
+  }
+
+  /// Clears account session details while retaining local fitness data.
+  Future<void> logout() async {
+    await initialize();
+    await _updateProfile(
+      _profileData.copyWith(
+        username: 'Sporcu Kullanıcı',
+        email: '',
+        isLoggedIn: false,
+      ),
+    );
+  }
+
+  Future<void> _updateProfile(UserProfileData updated) async {
+    final previous = _profileData;
+    _profileData = updated;
+    try {
+      await _save();
+    } catch (_) {
+      _profileData = previous;
+      rethrow;
+    }
+    notifyListeners();
   }
 
   Future<void> _save() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_storageKey, jsonEncode(_profileData.toJson()));
-    } catch (_) {}
+    final prefs = await SharedPreferences.getInstance();
+    final saved = await prefs.setString(
+      _storageKey,
+      jsonEncode(_profileData.toJson()),
+    );
+    if (!saved) throw StateError('Could not save local profile data.');
   }
 
   UserProfileData _createSeedProfile() {
@@ -148,23 +202,19 @@ class ProfileService {
         weightKg: 75.9,
         bodyFatPercentage: 17.8,
       ),
-      MeasurementEntry(
-        date: now,
-        weightKg: 75.0,
-        bodyFatPercentage: 17.2,
-      ),
+      MeasurementEntry(date: now, weightKg: 75.0, bodyFatPercentage: 17.2),
     ];
 
     return UserProfileData(
-      username: 'Mert Yılmaz',
-      email: 'mertyilmaz@fittrack.com',
+      username: 'Sporcu Kullanıcı',
+      email: '',
       avatarId: 'avatar_warrior',
       gender: UserGender.male,
       age: 26,
       heightCm: 180.0,
       currentWeightKg: 75.0,
       targetWeightKg: 72.0,
-      isLoggedIn: true,
+      isLoggedIn: false,
       history: seedHistory,
     );
   }

@@ -22,7 +22,7 @@ void main() {
     expect(find.text('Antrenmanlar'), findsWidgets);
     expect(find.text('Koşu'), findsOneWidget);
     expect(find.text('Beslenme'), findsOneWidget);
-    expect(find.text('İlerleme'), findsOneWidget);
+    expect(find.text('Profil'), findsOneWidget);
 
     final diagram = find.byKey(const ValueKey('muscle-diagram'));
     await tester.scrollUntilVisible(
@@ -121,10 +121,7 @@ void main() {
     final noteField = find.byType(TextField).first;
     await tester.ensureVisible(noteField);
     await tester.pumpAndSettle();
-    await tester.enterText(
-      noteField,
-      '3L su ve yüksek protein hedefi',
-    );
+    await tester.enterText(noteField, '3L su ve yüksek protein hedefi');
     final saveNoteBtn = find.text('Notu Kaydet');
     await tester.ensureVisible(saveNoteBtn);
     await tester.pumpAndSettle();
@@ -134,36 +131,46 @@ void main() {
     expect(find.textContaining('3L su'), findsWidgets);
   });
 
-  testWidgets('Progress includes profile settings and fitness goals', (
+  testWidgets('Profile shows measurements and supports demo login', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    SharedPreferences.setMockInitialValues({});
+    final store = await LocalFitnessStore.create();
+
+    await tester.pumpWidget(MyApp(localFitnessStore: store));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('İlerleme').last);
+    await tester.tap(find.text('Profil').last);
     await tester.pumpAndSettle();
-    expect(find.text('Profile & Settings'), findsOneWidget);
+    expect(find.text('Vücut Ölçüleri & Yağ Oranı'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Body metrics'),
+      find.text('Kilo ve Yağ Oranı Değişimi'),
       240,
       scrollable: find.byType(Scrollable).first,
     );
+    expect(find.text('Tümü'), findsOneWidget);
+    expect(find.text('Kilo'), findsOneWidget);
+    expect(find.text('Yağ Oranı'), findsOneWidget);
 
-    expect(find.text('Body metrics'), findsOneWidget);
-    expect(find.text('Fitness goal'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Yerel Mod'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Yerel Mod'), findsOneWidget);
+    await tester.tap(find.text('Giriş Yap').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Giriş Yap'), findsWidgets);
 
-    final goalSelector = find.byType(DropdownButtonFormField<String>).first;
-    await tester.ensureVisible(goalSelector);
+    await tester.tap(find.text('Deneme hesabıyla hızlı giriş'));
     await tester.pumpAndSettle();
-    await tester.tap(goalSelector);
-    await tester.pumpAndSettle();
-    expect(find.text('Bulking'), findsOneWidget);
-    expect(find.text('Cutting'), findsOneWidget);
-    expect(find.text('Maintenance'), findsWidgets);
+    expect(find.text('Oturum Açık'), findsOneWidget);
+    expect(find.text('demo@fittrack.app'), findsOneWidget);
 
-    await tester.tap(find.text('Cutting').last);
+    await tester.ensureVisible(find.text('Çıkış Yap'));
+    await tester.tap(find.text('Çıkış Yap'));
     await tester.pumpAndSettle();
-    expect(find.text('Cutting'), findsOneWidget);
+    expect(find.text('Yerel Mod'), findsOneWidget);
   });
 }
 
